@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SILO</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand__mark" aria-hidden="true"></div>
+      <div class="brand__text">
+        <div class="brand__name">SILO</div>
+        <div class="brand__tag">Sebastiaan’s Information Layer &amp; Orchestrationsystem</div>
+      </div>
+    </div>
+    <div class="topbar__actions">
+      <button id="btnGoHome" class="btn btn--ghost" type="button" title="Terug naar menu">Menu</button>
+      <button id="btnGoSettings" class="btn btn--ghost" type="button" title="Instellingen">⚙</button>
+    </div>
+  </header>
+
+  <main class="app">
+    <div id="appRoot"></div>
+  </main>
+
+  <footer class="footer">
+    <span>© SILO</span>
+    <span class="muted">Local (Excel) • later Airtable/Supabase</span>
+  </footer>
+
+  <script type="module" src="./core/main.js"></script>
+</body>
+</html>
