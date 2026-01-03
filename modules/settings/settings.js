@@ -1,4 +1,3 @@
-import { router } from "../../core/router.js";
 import { el, clear } from "../../core/dom.js";
 import { sectionCard } from "../../core/layout.js";
 import { loadDataset, clearDataset, loadMapping, saveMapping, DEFAULT_MAPPING } from "../../core/storage.js";
@@ -64,11 +63,6 @@ export function mountSettings(root){
   renderMapping();
 
   root.appendChild(sectionCard({ title:"Instellingen", subtitle:"Beheer dataset en mapping van kolommen.", children:[
-      el("div", { class:"row" }, [
-        el("div", { class:"notice" }, "Tip: gebruik Data controle om sheet/kolommen en normalisatie te checken."),
-        el("button", { class:"btn", type:"button", style:"margin-left:auto", onclick: () => router.go("health") }, "Open Data controle")
-      ]),
-
     el("div", { class:"row" }, [btnSave, btnReset, el("div", { class:"spacer" }), btnClear]),
     el("div", { class:"hr" }),
     mappingWrap

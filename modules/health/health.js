@@ -4,23 +4,6 @@ import { loadDataset, loadMeta } from "../../core/storage.js";
 
 const REQUIRED = ["Race","Ranking","Naam","Nat.","Opmerking","Wedstrijd","Locatie","Afstand","Datum","Seizoen","Sekse","winnaar"];
 
-function norm(v){ return String(v ?? "").trim(); }
-function lower(v){ return norm(v).toLowerCase(); }
-
-function badge(ok, txt){
-  return el("span", { class: "badge " + (ok ? "badge--ok" : "badge--bad") }, txt);
-}
-
-function countBy(rows, fn){
-  const m = new Map();
-  for(const r of rows){
-    const k = fn(r);
-    if(!k) continue;
-    m.set(k, (m.get(k)||0)+1);
-  }
-  return Array.from(m.entries()).sort((a,b)=>b[1]-a[1]);
-}
-
 export function mountHealth(root){
   clear(root);
 
@@ -28,30 +11,9 @@ export function mountHealth(root){
   const rows = loadDataset() || [];
   const columns = meta.columns || (rows[0] ? Object.keys(rows[0]) : []);
   const missing = REQUIRED.filter(h => !columns.includes(h));
-
   const sample = meta.sampleRow || (rows[0] || null);
 
-  // Quick distributions (best effort; use normalized fields if present)
-  const byTournament = countBy(rows, r => r._toernooi_type || "");
-  const byDistance = countBy(rows, r => r._afstand_key || "");
-  const bySex = countBy(rows, r => r._sekse_key || "");
-  const byYear = (() => {
-    const m = new Map();
-    for(const r of rows){
-      const ys = r._seizoen_years;
-      if(Array.isArray(ys)){
-        for(const y of ys){
-          if(!y) continue;
-          m.set(String(y), (m.get(String(y))||0)+1);
-        }
-      }
-    }
-    return Array.from(m.entries()).sort((a,b)=>Number(a[0])-Number(b[0]));
-  })();
-
-  const colList = el("div", { class:"pillbox" },
-    columns.map(c => el("span", { class:"pill" }, c))
-  );
+  const pillbox = el("div", { class:"pillbox" }, columns.map(c => el("span", { class:"pill" }, c)));
 
   const requiredTable = el("table", { class:"table" }, [
     el("thead", {}, el("tr", {}, [
@@ -64,11 +26,40 @@ export function mountHealth(root){
       const val = sample && sample[h] != null ? String(sample[h]) : "—";
       return el("tr", {}, [
         el("td", {}, h),
-        el("td", {}, ok ? badge(true, "OK") : badge(false, "Ontbreekt")),
+        el("td", {}, el("span", { class:`badge ${ok ? "badge--ok" : "badge--bad"}` }, ok ? "OK" : "Ontbreekt")),
         el("td", { class:"muted", style:"font-size:12px" }, val.slice(0,120))
       ]);
     }))
   ]);
+
+  // small distributions using normalized fields
+  function countBy(fn){
+    const m = new Map();
+    for(const r of rows){
+      const k = fn(r);
+      if(!k) continue;
+      m.set(k, (m.get(k)||0)+1);
+    }
+    return Array.from(m.entries()).sort((a,b)=>b[1]-a[1]);
+  }
+
+  const byTournament = countBy(r => r._toernooi_type || "");
+  const byDistance = countBy(r => r._afstand_key || "");
+  const bySex = countBy(r => r._sekse_key || "");
+  const byYear = (() => {
+    const m = new Map();
+    for(const r of rows){
+      const ys = r._seizoen_years;
+      if(Array.isArray(ys)){
+        for(const y of ys){
+          if(!y) continue;
+          const k = String(y);
+          m.set(k, (m.get(k)||0)+1);
+        }
+      }
+    }
+    return Array.from(m.entries()).sort((a,b)=>Number(a[0])-Number(b[0]));
+  })();
 
   function smallDist(title, arr, max=12){
     return el("div", { class:"card card--sub" }, [
@@ -84,35 +75,25 @@ export function mountHealth(root){
 
   root.appendChild(sectionCard({
     title:"Data controle",
-    subtitle:"Stap 0: controleer of SILO de juiste sheet/kolommen inleest en normaliseert.",
+    subtitle:"Stap 0: check of SILO alleen 'results' inleest en of de kolommen kloppen.",
     children:[
       el("div", { class:"grid grid--3" }, [
         el("div", { class:"card card--sub" }, [
           el("div", { class:"card__title" }, "Bron"),
-          el("div", { class:"muted", style:"font-size:12px; margin-top:6px" },
-            `Sheet: ${meta.sheetName || "—"}`
-          ),
-          el("div", { class:"muted", style:"font-size:12px; margin-top:4px" },
-            `Rijen: ${rows.length.toLocaleString("nl-NL")}`
-          ),
-          el("div", { class:"muted", style:"font-size:12px; margin-top:4px" },
-            `Updated: ${meta.updatedAt || "—"}`
-          ),
+          el("div", { class:"muted", style:"font-size:12px; margin-top:6px" }, `Sheet: ${meta.sheetName || "—"}`),
+          el("div", { class:"muted", style:"font-size:12px; margin-top:4px" }, `Rijen: ${rows.length.toLocaleString("nl-NL")}`),
+          el("div", { class:"muted", style:"font-size:12px; margin-top:4px" }, `Updated: ${meta.updatedAt || "—"}`),
+          missing.length ? el("div", { class:"notice notice--error", style:"margin-top:10px" }, `Ontbrekende kolommen: ${missing.join(", ")}`) : el("div", { class:"notice", style:"margin-top:10px" }, "Alle vereiste kolommen aanwezig.")
         ]),
         el("div", { class:"card card--sub" }, [
           el("div", { class:"card__title" }, "Kolommen"),
-          el("div", { class:"muted", style:"font-size:12px; margin-top:6px" },
-            missing.length ? `Ontbrekend: ${missing.join(", ")}` : "Alle vereiste kolommen aanwezig."
-          ),
           el("div", { style:"height:10px" }),
-          colList
+          pillbox
         ]),
         el("div", { class:"card card--sub" }, [
           el("div", { class:"card__title" }, "Voorbeeldregel"),
-          el("pre", { class:"pre", style:"margin-top:8px; max-height:220px; overflow:auto" },
-            sample ? JSON.stringify(sample, null, 2) : "Geen sample beschikbaar."
-          )
-        ]),
+          el("pre", { class:"pre", style:"margin-top:8px; max-height:220px; overflow:auto" }, sample ? JSON.stringify(sample, null, 2) : "Geen sample.")
+        ])
       ]),
       el("div", { class:"hr" }),
       requiredTable,

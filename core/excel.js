@@ -20,10 +20,8 @@ function findSheetName(wb, preferred){
 function norm(v){ return String(v ?? "").trim(); }
 function lower(v){ return norm(v).toLowerCase(); }
 
-// Excel date serial -> yyyy-mm-dd
+// Excel date serial -> yyyy-mm-dd (UTC)
 function excelDateToISO(serial){
-  // Excel serial date: days since 1899-12-30 (with 1900 leap bug)
-  // We'll use UTC to avoid TZ drift.
   const ms = Math.round((serial - 25569) * 86400 * 1000);
   const d = new Date(ms);
   if(Number.isNaN(d.getTime())) return "";
@@ -43,7 +41,6 @@ function parseDateISO(v){
   }
   if(typeof v === "number"){
     if(v > 20000 && v < 60000) return excelDateToISO(v);
-    // Might be yyyymmdd
     if(v > 19000101 && v < 21001231){
       const s=String(Math.trunc(v));
       return `${s.slice(0,4)}-${s.slice(4,6)}-${s.slice(6,8)}`;
@@ -51,7 +48,6 @@ function parseDateISO(v){
   }
   const s = norm(v);
   if(!s) return "";
-  // dd-mm-yyyy or dd/mm/yyyy
   const m1 = s.match(/^(\d{1,2})[\-/](\d{1,2})[\-/](\d{4})$/);
   if(m1){
     const dd=String(m1[1]).padStart(2,"0");
@@ -59,7 +55,6 @@ function parseDateISO(v){
     const yy=m1[3];
     return `${yy}-${mm}-${dd}`;
   }
-  // yyyy-mm-dd
   const m2 = s.match(/^(\d{4})[\-/](\d{1,2})[\-/](\d{1,2})$/);
   if(m2){
     const yy=m2[1];
@@ -67,7 +62,6 @@ function parseDateISO(v){
     const dd=String(m2[3]).padStart(2,"0");
     return `${yy}-${mm}-${dd}`;
   }
-  // last resort: Date.parse
   const t = Date.parse(s);
   if(!Number.isNaN(t)){
     const d = new Date(t);
@@ -87,7 +81,6 @@ function seasonYears(v){
   }
   if(typeof v === "number"){
     if(v >= 1900 && v <= 2100) return [Math.trunc(v)];
-    // sometimes stored as excel serial; interpret year from date
     if(v > 20000 && v < 60000){
       const iso = excelDateToISO(v);
       const y = Number(iso.slice(0,4));
@@ -188,7 +181,6 @@ function normalizeRows(rows){
 
     row._sekse_key = sekseKey(sekse);
 
-    // Stable event key for "zelfde uitslag"
     row._event_key = [
       row._wedstrijd_norm,
       row._locatie_norm,
@@ -207,10 +199,9 @@ export async function importExcelFile(file){
   const buf = await file.arrayBuffer();
   const wb = XLSX.read(buf, { type:"array" });
 
-  // HARD contract: use ONLY sheet 'results'
   const sheetName = findSheetName(wb, "results");
   if(!sheetName){
-    throw new Error("SILO verwacht een tabblad genaamd 'results'. Geen ander tabblad wordt geïmporteerd.");
+    throw new Error("SILO verwacht een tabblad genaamd 'results'. Andere tabbladen worden genegeerd.");
   }
   const ws = wb.Sheets[sheetName];
   if(!ws) throw new Error("Tabblad 'results' is leeg of niet leesbaar.");
